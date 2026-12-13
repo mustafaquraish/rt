@@ -1,10 +1,31 @@
 #pragma once
 
 #include <core/math.h>
+#ifndef RT_PACKED
 #include <time.h>
+#endif
 
 
 struct RNG {
+#ifdef RT_PACKED
+  // Mix the pixel/sample index before starting the per-path stream.
+  explicit RNG(unsigned seed) {
+    seed ^= seed >> 16;
+    seed *= 0x7feb352du;
+    seed ^= seed >> 15;
+    seed *= 0x846ca68bu;
+    state = seed ^ (seed >> 16);
+    if (!state) state = 1;
+  }
+  unsigned state;
+  unsigned randint() {
+    state ^= state << 13;
+    state ^= state >> 17;
+    state ^= state << 5;
+    return state;
+  }
+  float rand01() { return float(randint() >> 8) * (1.0f / 16777216.0f); }
+#else
   RNG() {
     x = rand();
     y = rand();
@@ -39,6 +60,9 @@ struct RNG {
     return r % (max - min + 1) + min;
   }
 
+  int x, y, z, w;
+#endif
+
   inline Vec3 randomVector() {
     return 2 * Vec3(rand01(), rand01(), rand01()) - 1;
   }
@@ -59,7 +83,7 @@ struct RNG {
     return Vec3(cos(ang) * r, sin(ang) * r, 0);
   }
 
-  inline Vec3 randomVectorCosineHemisphere(const Vec3 &n) {
+  inline Vec3 randomVectorCosineHemisphere(Vec3 n) {
     return normalized(n + randomVectorUnitSphere());
   }
 
@@ -75,7 +99,7 @@ struct RNG {
     return x1 * sin(f1);
   }
 
-  inline Vec3 randomVectorNormalDist(const Vec3 &mu, float sigma) {
+  inline Vec3 randomVectorNormalDist(Vec3 mu, float sigma) {
     // https://en.wikipedia.org/wiki/Box%E2%80%93Muller_transform
     Vec3 dist = Vec3(randomNormalDist(),
                      randomNormalDist(),
@@ -83,13 +107,10 @@ struct RNG {
     return normalized(mu + dist * sigma);
   }
   
-  int x;
-  int y;
-  int z;
-  int w;
-
   bool bm_has_cache = false;
   float bm_cache;
 };
 
+#ifndef RT_PACKED
 inline thread_local RNG Random(time(0));
+#endif

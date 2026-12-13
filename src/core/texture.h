@@ -40,6 +40,7 @@ struct ImageTexture : Texture {
   virtual Colour get(const Vec2 &coords) override { 
     return m_img->get(coords); 
   }
+  const Image &image() const { return *m_img; }
 private:
   Image *m_img = nullptr; 
 };

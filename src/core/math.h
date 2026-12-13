@@ -16,10 +16,25 @@
 
 #pragma once
 
+// Shared functions take references to per-ray local values. Metal requires
+// an explicit address space on pointers/references; ordinary C++ does not.
+#ifdef RT_METAL
+#define RT_THREAD thread
+#define RT_DEVICE device
+#define RT_CONSTANT constant
+using Vec2 = metal::float2;
+using Vec3 = metal::float3;
+using Colour = Vec3;
+inline Vec3 normalized(Vec3 v) { return metal::normalize(v); }
+#else
+#define RT_THREAD
+#define RT_DEVICE
+#define RT_CONSTANT
 #include <math.h>
 
 #include <core/matrix.h>
 #include <core/colour.h>
+#endif
 
 /**************************** Global Constants *******************************/
 
@@ -31,6 +46,7 @@
 
 /**************************** Common Functions *******************************/
 
+#ifndef RT_METAL
 /** 
  * Convert radians to degrees
  */
@@ -62,6 +78,8 @@ inline float clamp(const float a, const float mn, const float mx) {
   return min(mx, max(a, mn)); 
 }
 
+#endif
+
 /***************************** Interpolation *********************************/
 
 /**
@@ -69,7 +87,11 @@ inline float clamp(const float a, const float mn, const float mx) {
  */
 template<typename T>
 inline T lerp(float fac, const T a, const T b) {
+#ifdef RT_METAL
+  return metal::mix(a, b, fac);
+#else
   return a + fac * (b - a);
+#endif
 }
 
 /**
@@ -111,6 +133,7 @@ inline T map(const T a, float sMin, float sMax,
   return (a - sMin) * ratio + tMin; 
 }
 
+#ifndef RT_METAL
 /***************************** Conversions ************************************/
 
 inline Vec2 from_polar(float theta) {
@@ -125,11 +148,14 @@ inline float modulus(float a, float p) {
   if (a > 0) return  fmod(a, p);
   else       return -fmod(a, p);
 }
+#else
+inline float modulus(float a, float p) { return fabs(fmod(a, p)); }
+#endif
 
 /***************************** Quadratic Solving *****************************/
 
 inline bool solve_quadratic(float a, float b, float c,
-                            float *l1, float *l2) {
+                            RT_THREAD float *l1, RT_THREAD float *l2) {
   float disc = b*b - 4*a*c;
   if (disc < 0) return false; // No solutions
   float root = sqrt(disc);

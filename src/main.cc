@@ -1,15 +1,30 @@
 #include <core/scene.h>
 #include <core/renderer.h>
 #include <util/sysutil.h>
+#include <memory>
+#include <stdexcept>
+#ifdef RT_HAS_METAL
+#include <gpu/metal.h>
+#endif
 
-int main(int argc, char **argv) {
+static void render(RenderParams &params) {
+  bool metal = std::string(params.get<const char *>("backend")) == "metal";
+#ifndef RT_HAS_METAL
+  if (metal) throw std::runtime_error("Metal is not enabled in this build");
+#endif
+  std::unique_ptr<Scene> scene(RTSceneFactory::Create(params));
+#ifdef RT_HAS_METAL
+  if (metal) return renderMetal(*scene);
+#endif
+  if (scene->renderer) scene->renderer->render(scene.get());
+}
+
+int main(int argc, char **argv) try {
   RenderParams params(argc, argv);
   
   if (!params.get<bool>("animate")) {
 
-    Scene *scene = RTSceneFactory::Create(params);
-    if (scene->renderer) scene->renderer->render(scene);
-    delete scene;
+    render(params);
 
   } else {
 
@@ -28,9 +43,7 @@ int main(int argc, char **argv) {
       printf("\n================ Frame %d ===================\n", frame);
       params.update_frame(frame);
 
-      Scene *scene = RTSceneFactory::Create(params);
-      if (scene->renderer) scene->renderer->render(scene);
-      delete scene;
+      render(params);
       
       run_command("convert temp.ppm frames/%03d.png", frame);
     }
@@ -38,4 +51,7 @@ int main(int argc, char **argv) {
   }
 
   return 0;
+} catch (const std::exception &error) {
+  fprintf(stderr, "Error: %s\n", error.what());
+  return 1;
 }

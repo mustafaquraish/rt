@@ -1,24 +1,26 @@
+#ifndef RT_PACKED
 #include <renderers/path.h>
 #include <core/ray.h>
 #include <core/scene.h>
 #include <core/object.h>
 #include <core/rng.h>
 #include <core/bsdf.h>
+#endif
 
 #define PATH_MAX_BOUNCES 30
 #define MIN_PDF_LIGHT 0.1
 #define USE_LIGHT_SAMPLING 1
 
-using namespace std;
-
+#ifndef RT_PACKED
 __attribute__((flatten))
-Colour SampleLight(HitRec& rec, Scene *scene, RNG& rng, Object** sampledLight) {
+#endif
+Colour SampleLight(RT_THREAD HitRec &rec, RT_THREAD Scene *scene, RT_THREAD RNG &rng, RT_THREAD ObjectPtr *sampledLight) {
   if (scene->lights.size() == 0) return 0;
 
   float pdf;
   HitRec tmp;
   
-  Object *light = scene->lights[ rng.randint() % scene->lights.size() ];
+  auto light = scene->lights[ rng.randint() % scene->lights.size() ];
   if (sampledLight) *sampledLight = light;
   Vec3 light_point = light->sample(&pdf, rng);
   
@@ -31,7 +33,7 @@ Colour SampleLight(HitRec& rec, Scene *scene, RNG& rng, Object** sampledLight) {
   float wi_dot_n = dot(wi, rec.n);
   if (wi_dot_n < 0) return 0;
 
-  if (scene->hit(shadowRay, tmp) && tmp.obj == light) {
+  if (scene->visible(shadowRay, tmp, light)) {
     float wi_dot_ls_n = dot(wi, tmp.n);
     // Light ray from bad direction
     if (wi_dot_ls_n > 0) return 0;
@@ -44,27 +46,28 @@ Colour SampleLight(HitRec& rec, Scene *scene, RNG& rng, Object** sampledLight) {
 
     if (pdf < MIN_PDF_LIGHT) pdf = MIN_PDF_LIGHT;
 
-    return rec.obj->bsdf->eval(rec) * light->bsdf->emittance(tmp) / pdf; 
+    return rec.obj->getBSDF(rec)->eval(rec) * light->getBSDF(tmp)->emittance(tmp) / pdf;
   }
 
   // Not visible to the lightsource.
   return Colour(0);
 }
 
+#ifndef RT_PACKED
 __attribute__((flatten))
-Colour Path::Li(Ray &r, Scene *scene, RNG& rng) {
+#endif
+Colour Path::Li(RT_THREAD Ray &r, RT_THREAD Scene *scene, RT_THREAD RNG &rng) {
   HitRec rec;
   
   Colour L = 0;
   Colour throughput = 1;
-  bool applyEmission = true;
-  Object *sampledLight = nullptr;
+  ObjectPtr sampledLight = nullptr;
 
   Ray ray = Ray(r.p, r.d);
   for (int bounce = 0; bounce < PATH_MAX_BOUNCES; bounce++) {
     if (!scene->hit(ray, rec)) break;
 
-    BSDF *bsdf = rec.obj->bsdf;
+    auto bsdf = rec.obj->getBSDF(rec);
     rec.wo = -ray.d;
 
     bsdf->initSample(rec, rng);
@@ -82,8 +85,8 @@ Colour Path::Li(Ray &r, Scene *scene, RNG& rng) {
 
     // Russian roulette:
     if (bounce > 3) {
-      float pr = max(throughput);
-      if (rng.rand01() > pr) break;
+      float pr = max(throughput.x, max(throughput.y, throughput.z));
+      if (pr <= 0 || rng.rand01() > pr) break;
       throughput *= 1.0 / pr;
     }
 
@@ -93,3 +96,5 @@ Colour Path::Li(Ray &r, Scene *scene, RNG& rng) {
 }
 
 #undef MIN_PDF_LIGHT
+#undef USE_LIGHT_SAMPLING
+#undef PATH_MAX_BOUNCES

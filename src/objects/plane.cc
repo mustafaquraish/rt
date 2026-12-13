@@ -1,7 +1,9 @@
+#ifndef RT_PACKED
 #include <objects/plane.h>
 #include <core/rng.h>
+#endif
 
-bool Plane::hit(Ray& r, HitRec& rec) {
+bool Plane::hit(RT_THREAD Ray &r, RT_THREAD HitRec &rec) {
   Ray transformed = rayTransform(r);
   float t = -transformed.p.z / transformed.d.z;
   Vec3 it = transformed.at(t);
@@ -16,13 +18,13 @@ bool Plane::hit(Ray& r, HitRec& rec) {
     canon_n = normalMapped(canon_n, rec);
     rec.n = normalTransform(canon_n);
     if (dot(r.d, rec.n) > 0) rec.n = -rec.n;
-    rec.obj = this;
+    rec.obj = hitObject();
     r.tMax = min(r.tMax, t);
     return true;
   }
 }
 
-Vec3 Plane::sample(float *pdf, RNG& rng) {
+Vec3 Plane::sample(RT_THREAD float *pdf, RT_THREAD RNG &rng) {
   float x = rng.rand01() * 2 - 1;
   float y = rng.rand01() * 2 - 1;
   *pdf = 1 / surfaceArea;

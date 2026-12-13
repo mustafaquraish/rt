@@ -1,3 +1,4 @@
+#ifndef RT_PACKED
 /**
  * This is NOT an object, but it just extends Primitive. Used in the 
  * TriangleMesh() object.
@@ -42,7 +43,9 @@ Triangle::Triangle(Vec3  p0, Vec3  p1, Vec3  p2) {
   bounds.addPoint(p2);
 };
 
-bool Triangle::hit(Ray& r, HitRec& rec) {
+#endif
+
+bool Triangle::hit(RT_THREAD Ray &r, RT_THREAD HitRec &rec) {
   float v, w, u, t;
   
   Vec3 e0 = p[1] - p[0];

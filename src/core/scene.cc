@@ -27,6 +27,10 @@ bool Scene::hit(Ray &ray, HitRec &rec) {
     return false;
   }
 
+bool Scene::visible(Ray &ray, HitRec &rec, Object *light) {
+  return hit(ray, rec) && rec.obj == light;
+}
+
 void Scene::addEnvMap(EnvironmentMap *tx) {
   envMap = tx;
   envMap->finalize();

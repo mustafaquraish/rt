@@ -1,8 +1,8 @@
+#ifndef RT_PACKED
 #include <objects/cylinder.h>
+#endif
 
-// extern int DEBUG;
-
-bool Cylinder::hitBase(float Z, Ray &r, HitRec &rec) {
+bool Cylinder::hitBase(float Z, RT_THREAD Ray &r, RT_THREAD HitRec &rec) {
   float t =  (Z - r.p.z) / r.d.z;
   if (t < TOL || t > r.tMax) return false;
   Vec3 it = r.at(t);
@@ -15,7 +15,7 @@ bool Cylinder::hitBase(float Z, Ray &r, HitRec &rec) {
   return true;
 }
 
-bool Cylinder::hitSide(Ray &r, HitRec &rec) {
+bool Cylinder::hitSide(RT_THREAD Ray &r, RT_THREAD HitRec &rec) {
   float A = r.d.x * r.d.x + r.d.y * r.d.y;
   float B = (r.p.x * r.d.x + r.p.y * r.d.y) * 2;
   float C = (r.p.x * r.p.x + r.p.y * r.p.y) - 1;
@@ -38,7 +38,7 @@ bool Cylinder::hitSide(Ray &r, HitRec &rec) {
   return true;
 }
 
-bool Cylinder::hit(Ray& r, HitRec& rec) {
+bool Cylinder::hit(RT_THREAD Ray &r, RT_THREAD HitRec &rec) {
   Ray transformed = rayTransform(r);
 
   bool hit = false;
@@ -49,11 +49,11 @@ bool Cylinder::hit(Ray& r, HitRec& rec) {
     rec.p = r.at(rec.t);
     rec.n = normalTransform(rec.n);
     r.tMax = min(r.tMax, rec.t);
-    rec.obj = this;
+    rec.obj = hitObject();
   }
   return hit;
 }
 
-Vec3 Cylinder::sample(float *pdf, RNG& rng) {
+Vec3 Cylinder::sample(RT_THREAD float *pdf, RT_THREAD RNG &rng) {
   return T * Vec3(0, 0, 0);
 }

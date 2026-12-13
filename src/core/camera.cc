@@ -1,3 +1,4 @@
+#ifndef RT_PACKED
 #include <core/camera.h>
 #include <core/rng.h>
 #include <util/params.h>
@@ -35,7 +36,9 @@ Camera::Camera(Vec3 e, Vec3 g, Vec3 up, float vfov, RenderParams& params) :
   dv = -ysize / (sy - 1);
 }
 
-Ray Camera::getRay(int i, int j, RNG& rng) {
+#endif
+
+Ray Camera::getRay(int i, int j, RT_THREAD RNG& rng) {
   if (!DOF) {
     // TODO: Why does Ray(e, normalized(p-e)) break KD-Tree?
     Vec3 pij = Vec3(wl + (i + rng.rand01()) * du,

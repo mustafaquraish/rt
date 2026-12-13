@@ -4,6 +4,7 @@
 void print_usage() {
   printf("  Usage:                                                           \n");
   printf("  rt (scene) [...OPTIONS]                                          \n");
+  printf("  -b, --backend arg     cpu (default) or metal (macOS)             \n");
   printf("                                                                   \n");
   printf("  -s, --samples arg     Samples per pixel (default: 10)            \n");
   printf("  -o, --output arg      Output file (ppm) (default: output.ppm)    \n");
@@ -106,6 +107,7 @@ RenderParams::RenderParams(int argc, char **argv) {
   int yRes = 512;
   const char *output = "output.ppm";
   const char *scene = "Cornell";
+  const char *backend = "cpu";
   
   bool animate = false;
   int frameBegin = 0;
@@ -122,6 +124,12 @@ RenderParams::RenderParams(int argc, char **argv) {
   for (int i = 1; i < argc; i++) {
     if (args[i] == "-h" || args[i] == "--help") {
       print_usage();
+    } else if (args[i] == "-b" || args[i] == "--backend") {
+      if (++i >= argc || (args[i] != "cpu" && args[i] != "metal")) {
+        fprintf(stderr, "Expected --backend cpu or --backend metal\n");
+        exit(1);
+      }
+      backend = argv[i];
     } else if (args[i] == "-s" || args[i] == "--samples") {
       samples = stoi(args[++i]);
     } else if (args[i] == "-t" || args[i] == "--tile-size") {
@@ -182,6 +190,7 @@ RenderParams::RenderParams(int argc, char **argv) {
   set("frameTotal", frameTotal);
   set("output", output);
   set("scene", scene);
+  set("backend", backend);
   set("tileSize", tileSize);
 
   set_window(0, 1, 0, 1);

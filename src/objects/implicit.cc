@@ -1,9 +1,16 @@
+#ifndef RT_PACKED
 #include <objects/implicit.h>
+#endif
+
+float TangleCube::F(float x, float y, float z) {
+  return x * x * x * x - 5 * x * x + y * y * y * y - 5 * y * y +
+         z * z * z * z - 5 * z * z + 11.8 + offset;
+}
 
 #define RAYMARCH_MAX_LAMBDA 100
 #define RAYMARCH_INCREMENT 0.005
 
-bool Implicit::hit(Ray& r, HitRec& rec) {
+bool Implicit::hit(RT_THREAD Ray &r, RT_THREAD HitRec &rec) {
   Ray transformed = rayTransform(r);
 
   float tmin, tmax;
@@ -19,6 +26,7 @@ bool Implicit::hit(Ray& r, HitRec& rec) {
   float v0 = F(p.x, p.y, p.z);
 
   while (lambda < maxLambda) {
+    float previous = lambda;
     p = transformed.at(lambda);
     float v1 = F(p.x, p.y, p.z);
 
@@ -37,6 +45,7 @@ bool Implicit::hit(Ray& r, HitRec& rec) {
       v0 = v1;
       lambda += inc;
     }
+    if (lambda == previous) return false; // step below float precision
   }
 
   if (lambda >= maxLambda) {
@@ -57,11 +66,12 @@ bool Implicit::hit(Ray& r, HitRec& rec) {
   canon_n = normalMapped(canon_n, rec);
   rec.n = normalTransform(canon_n);
 
-  rec.obj = this;
+  rec.obj = hitObject();
   r.tMax = min(r.tMax, lambda);
   return true;
 }
 
+#ifndef RT_PACKED
 void Implicit::finalize() {
   T_inv = invert(T);
   localBouds = bounds;
@@ -72,4 +82,5 @@ void Implicit::finalize() {
 Vec3 Implicit::sample(float *pdf, RNG& rng) {
   return T * Vec3();
 }
+#endif
 

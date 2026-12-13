@@ -17,10 +17,7 @@ struct TangleCube : Implicit {
   TangleCube(BSDF *mat, float offset = 0) : Implicit(mat), offset(offset) {
     bounds = AABB(3);
   };
-  float F(float x, float y, float z) {
-    return x * x * x * x - 5 * x * x + y * y * y * y - 5 * y * y +
-           z * z * z * z - 5 * z * z + 11.8 + offset;
-  }
+  float F(float x, float y, float z);
   float offset;
 };
 

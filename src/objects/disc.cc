@@ -1,7 +1,9 @@
+#ifndef RT_PACKED
 #include <objects/disc.h>
 #include <core/rng.h>
+#endif
 
-bool Disc::hit(Ray& r, HitRec& rec) {
+bool Disc::hit(RT_THREAD Ray &r, RT_THREAD HitRec &rec) {
   Ray transformed = rayTransform(r);
 
   float t = -transformed.p.z / transformed.d.z;
@@ -14,7 +16,7 @@ bool Disc::hit(Ray& r, HitRec& rec) {
   rec.p = r.at(t);
   rec.t = t;
   rec.uv = (Vec2(it.x, it.y) + 1) / 2;
-  rec.obj = this;
+  rec.obj = hitObject();
 
   Vec3 canon_n = normalMapped(Vec3(0, 0, 1), rec);
   rec.n = normalTransform(canon_n);
@@ -24,7 +26,7 @@ bool Disc::hit(Ray& r, HitRec& rec) {
   return true;
 }
 
-Vec3 Disc::sample(float *pdf, RNG& rng) {
+Vec3 Disc::sample(RT_THREAD float *pdf, RT_THREAD RNG &rng) {
   float x, y;
   do {
     x = 2 * rng.rand01() - 1;

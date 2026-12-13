@@ -33,6 +33,8 @@ struct Object : Primitive {
   Vec3 normalTransform(const Vec3& n);
   
   virtual BSDF *getBSDF(HitRec& rec) { return bsdf; }
+  // On a device a temporary shape view refers back to the packed object.
+  Object *hitObject() { return this; }
   virtual bool hit(Ray& r, HitRec &rec) = 0;
   virtual Vec3 sample(float *pdf, RNG& rng);
 

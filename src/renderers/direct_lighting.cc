@@ -1,3 +1,4 @@
+#ifndef RT_PACKED
 #include <renderers/direct_lighting.h>
 #include <renderers/path.h>
 #include <core/ray.h>
@@ -5,11 +6,12 @@
 #include <core/object.h>
 #include <core/rng.h>
 #include <core/bsdf.h>
+#endif
 
 #define PATH_MAX_BOUNCES 30
 #define AMBIENT_LIGHT 0.01
 
-Colour DirectLighting::Li(Ray &r, Scene *scene, RNG& rng) {
+Colour DirectLighting::Li(RT_THREAD Ray &r, RT_THREAD Scene *scene, RT_THREAD RNG &rng) {
   HitRec rec;
   
   Colour throughput = 1;
@@ -18,7 +20,7 @@ Colour DirectLighting::Li(Ray &r, Scene *scene, RNG& rng) {
   for (int bounce = 0; bounce < PATH_MAX_BOUNCES; bounce++) {    
     if (!scene->hit(ray, rec)) break;
     
-    BSDF *bsdf = rec.obj->bsdf;
+    auto bsdf = rec.obj->getBSDF(rec);
     rec.wo = -ray.d;
 
     bsdf->initSample(rec, rng);
@@ -35,3 +37,5 @@ Colour DirectLighting::Li(Ray &r, Scene *scene, RNG& rng) {
   }
   return 0;
 }
+#undef PATH_MAX_BOUNCES
+#undef AMBIENT_LIGHT

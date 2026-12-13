@@ -1,7 +1,9 @@
+#ifndef RT_PACKED
 #include <objects/sphere.h>
 #include <core/rng.h>
+#endif
 
-bool Sphere::hit(Ray& r, HitRec& rec) {
+bool Sphere::hit(RT_THREAD Ray &r, RT_THREAD HitRec &rec) {
   Ray transformed = rayTransform(r);
   float A = dot(transformed.d, transformed.d);
   float B = dot(transformed.p, transformed.d) * 2;
@@ -25,12 +27,12 @@ bool Sphere::hit(Ray& r, HitRec& rec) {
                 0.5 + asin(it.y) / PI);
   Vec3 canon_n = normalMapped(it, rec);
   rec.n = normalTransform(canon_n);
-  rec.obj = this;
+  rec.obj = hitObject();
   r.tMax = min(r.tMax, rec.t);
   return true;
 }
 
-Vec3 Sphere::sample(float *pdf, RNG& rng) {
+Vec3 Sphere::sample(RT_THREAD float *pdf, RT_THREAD RNG &rng) {
   float theta = 2 * PI * rng.rand01();
   float phi = acos(2 * rng.rand01() - 1);
   

@@ -1,10 +1,12 @@
 #include <util/image.h>
+#include <core/image_view.h>
 
 #include <util/image/ppm.h>
 #include <util/image/pfm.h>
 #include <util/image/png.h>
 #include <util/image/bmp.h>
 #include <util/timer.h>
+#include <stdexcept>
 
 void RTImageList::registerImage(std::string filename, Image *img) {
   imgFileMapping[filename] = img;
@@ -36,34 +38,21 @@ Image::Image(int sx, int sy) : sx(sx), sy(sy) {
 
 Image::Image(char const *fname) {
   auto extension = get_extension(fname);
-  if      (extension == "ppm") { PPM::load(*this, fname); }
-  else if (extension == "pfm") { PFM::load(*this, fname); }
-  else if (extension == "png") { PNG::load(*this, fname); }
-  else if (extension == "bmp") { BMP::load(*this, fname); }
+  bool loaded;
+  if      (extension == "ppm") { loaded = PPM::load(*this, fname); }
+  else if (extension == "pfm") { loaded = PFM::load(*this, fname); }
+  else if (extension == "png") { loaded = PNG::load(*this, fname); }
+  else if (extension == "bmp") { loaded = BMP::load(*this, fname); }
   else { printf("[-] File '%s' unsupported\n", fname); exit(1); }
-
+  if (!loaded) throw std::runtime_error(std::string("Failed to load image: ") + fname);
 }
 
 Vec3 Image::get(int i, int j) {
-  return Vec3(
-      m_data[(i + j * sx) * 3 + 0],
-      m_data[(i + j * sx) * 3 + 1],
-      m_data[(i + j * sx) * 3 + 2]
-  );
+  return ImageView{m_data, sx, sy}.pixel(i, j);
 }
 
 Vec3 Image::get(float u, float v) {
-  u = modulus(u, 1.0f);
-  v = modulus(v, 1.0f);
-  
-  float dx = clamp(u * (sx-1), 0, sx-1) ;
-  float dy = clamp(v * (sy-1), 0, sy-1) ;
-
-  int f_x = dx, c_x = ceil(dx);
-  int f_y = dy, c_y = ceil(dy);
-
-  return bilerp(dx - f_x, dy - f_y, get(f_x, f_y), get(c_x, f_y),
-                                    get(f_x, c_y), get(c_x, c_y));
+  return ImageView{m_data, sx, sy}.get(u, v);
 }
 
 float linearToSRGB(float L) {

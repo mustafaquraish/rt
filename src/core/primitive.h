@@ -9,11 +9,14 @@
 #pragma once
 
 #include <core/ray.h>
+#ifndef RT_PACKED
 #include <core/aabb.h>
 #include <vector>
 
 // Forward declare
 struct Object;
+using ObjectPtr = Object *;
+#endif
 
 struct HitRec {
   enum class RayType {
@@ -30,12 +33,16 @@ struct HitRec {
   Vec3 wi;
 
   Vec2 uv;
-  Object *obj = nullptr;
+  ObjectPtr obj = nullptr;
+#ifdef RT_PACKED
+  const RT_DEVICE float *texels;
+#endif
 
   float stepsRatio; // For SDFs
   RayType rayType = RayType::Diffuse;
 };
 
+#ifndef RT_PACKED
 struct Primitive {
   virtual ~Primitive() {};
   virtual bool hit(Ray& r, HitRec &rec) = 0;
@@ -47,4 +54,5 @@ struct Aggregate : Primitive {
   virtual bool hit(Ray& r, HitRec &rec) = 0;
   std::vector<Primitive *> m_prims;
 };
+#endif
 

@@ -46,6 +46,7 @@ struct Scene {
   ~Scene();
 
   bool hit(Ray &ray, HitRec &rec);
+  bool visible(Ray &ray, HitRec &rec, Object *light);
 };
 
 

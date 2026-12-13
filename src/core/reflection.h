@@ -9,7 +9,7 @@
 
 namespace Reflection {
 
-inline Vec3 reflect(const Vec3& d, const Vec3& n) {
+inline Vec3 reflect(Vec3 d, Vec3 n) {
   return d - 2 * dot(d, n) * n;
 }
 
@@ -19,7 +19,7 @@ inline Vec3 reflect(const Vec3& d, const Vec3& n) {
  * NOTE: We need to pass an RNG instance here since there is a possible
  *       chance that the ray will be reflected instead.
  */
-inline Vec3 refract(const Vec3& d_orig, const Vec3& n_orig, float ref_idx, RNG &rng) {
+inline Vec3 refract(Vec3 d_orig, Vec3 n_orig, float ref_idx, RT_THREAD RNG &rng) {
   
   Vec3 n = n_orig;
   Vec3 d = normalized(d_orig);
@@ -27,8 +27,8 @@ inline Vec3 refract(const Vec3& d_orig, const Vec3& n_orig, float ref_idx, RNG &
   float cosThetaI = -dot(n, d);
 
   if (cosThetaI < 0) {
-    // float temp = etaI; etaI = etaT; etaT = temp;
-    std::swap(etaI, etaT);
+    etaI = ref_idx;
+    etaT = 1;
     n = -n;
     cosThetaI = -cosThetaI;
   }
@@ -38,7 +38,7 @@ inline Vec3 refract(const Vec3& d_orig, const Vec3& n_orig, float ref_idx, RNG &
   
   // Check for total internal reflection
   if (disc < 0) 
-    return reflect(d, n);   // Total internal Reflection
+    return Reflection::reflect(d, n);   // Total internal Reflection
 
   float cosThetaT = sqrt(disc);
 
@@ -49,7 +49,7 @@ inline Vec3 refract(const Vec3& d_orig, const Vec3& n_orig, float ref_idx, RNG &
 
   // Reflect with probability computed
   if (rng.rand01() < reflectPct) 
-    return reflect(d, n);
+    return Reflection::reflect(d, n);
 
   // Compute refracted direction
   Vec3 res = eta * d + (eta * cosThetaI - cosThetaT) * n;
